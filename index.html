@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fenix Mob - Consumo de Combustível</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Estilo para o spinner */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #3498db;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-md mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-8">
+        
+        <!-- Cabeçalho -->
+        <div class="text-center mb-8">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Calculadora de Combustível</h1>
+            <p class="text-gray-500 mt-2">Calcule a eficiência e o custo de suas viagens.</p>
+        </div>
+
+        <!-- Formulário de Entrada -->
+        <form id="fuelForm" class="space-y-6">
+            <div>
+                <label for="liters" class="block text-sm font-medium text-gray-700 mb-1">Litros abastecidos</label>
+                <input type="number" id="liters" name="liters" step="0.01" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="Ex: 50">
+            </div>
+            
+            <div>
+                <label for="kilometers" class="block text-sm font-medium text-gray-700 mb-1">Distância percorrida (km)</label>
+                <input type="number" id="kilometers" name="kilometers" step="0.1" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="Ex: 600">
+            </div>
+
+            <div>
+                <label for="pricePerLiter" class="block text-sm font-medium text-gray-700 mb-1">Preço por Litro (R$)</label>
+                <input type="number" id="pricePerLiter" name="pricePerLiter" step="0.01" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="Ex: 5.90">
+            </div>
+
+            <!-- Botão de Cálculo -->
+            <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all duration-300 ease-in-out flex items-center justify-center">
+                <span id="buttonText">Calcular</span>
+                <div id="loader" class="loader hidden ml-3"></div>
+            </button>
+        </form>
+
+        <!-- Seção de Resultados -->
+        <div id="results" class="mt-8 p-6 bg-gray-50 rounded-lg border border-gray-200 hidden">
+             <h2 class="text-xl font-semibold text-gray-800 text-center mb-4">Resultados</h2>
+             <div class="space-y-4">
+                <div class="flex justify-between items-center bg-white p-4 rounded-lg shadow-sm">
+                    <span class="font-medium text-gray-600">Média de consumo:</span>
+                    <span id="averageConsumption" class="text-lg font-bold text-green-600"></span>
+                </div>
+                <div class="flex justify-between items-center bg-white p-4 rounded-lg shadow-sm">
+                    <span class="font-medium text-gray-600">Custo por km:</span>
+                    <span id="costPerKm" class="text-lg font-bold text-red-600"></span>
+                </div>
+             </div>
+        </div>
+
+        <!-- Mensagem de Erro -->
+        <div id="errorMessage" class="mt-4 text-center text-red-600 font-medium hidden"></div>
+
+    </div>
+
+    <script>
+        // Adiciona um listener ao formulário para o evento de submit
+        document.getElementById('fuelForm').addEventListener('submit', function(event) {
+            event.preventDefault(); // Previne o recarregamento da página
+
+            // Pega os elementos do DOM
+            const litersInput = document.getElementById('liters');
+            const kilometersInput = document.getElementById('kilometers');
+            const pricePerLiterInput = document.getElementById('pricePerLiter');
+            const resultsDiv = document.getElementById('results');
+            const averageConsumptionSpan = document.getElementById('averageConsumption');
+            const costPerKmSpan = document.getElementById('costPerKm');
+            const errorMessageDiv = document.getElementById('errorMessage');
+            const buttonText = document.getElementById('buttonText');
+            const loader = document.getElementById('loader');
+
+            // Esconde resultados e erros anteriores
+            resultsDiv.classList.add('hidden');
+            errorMessageDiv.classList.add('hidden');
+            
+            // Mostra o loader e esconde o texto do botão
+            buttonText.classList.add('hidden');
+            loader.classList.remove('hidden');
+
+            // Pega os valores dos inputs
+            const fuelData = {
+                liters: parseFloat(litersInput.value),
+                kilometers: parseFloat(kilometersInput.value),
+                pricePerLiter: parseFloat(pricePerLiterInput.value)
+            };
+
+            // Simula um pequeno delay para a animação do loader
+            setTimeout(() => {
+                // Validação simples
+                if (isNaN(fuelData.liters) || isNaN(fuelData.kilometers) || isNaN(fuelData.pricePerLiter) || fuelData.liters <= 0 || fuelData.kilometers <= 0 || fuelData.pricePerLiter <= 0) {
+                    errorMessageDiv.textContent = 'Por favor, insira valores válidos e maiores que zero.';
+                    errorMessageDiv.classList.remove('hidden');
+                } else {
+                    // Executa o cálculo
+                    const results = calculateFuelStats(fuelData);
+
+                    // Exibe os resultados formatados
+                    averageConsumptionSpan.textContent = `${results.averageConsumption_kmPerLiter} km/L`;
+                    costPerKmSpan.textContent = `R$ ${results.costPerKm_R$}`;
+                    
+                    // Mostra a div de resultados
+                    resultsDiv.classList.remove('hidden');
+                }
+
+                // Esconde o loader e mostra o texto do botão novamente
+                buttonText.classList.remove('hidden');
+                loader.classList.add('hidden');
+
+            }, 500); // 0.5 segundos de delay
+        });
+
+        // Função para calcular média e custo por km (a mesma lógica do seu script)
+        function calculateFuelStats(data) {
+            const averageConsumption = data.kilometers / data.liters; // km por litro
+            const totalCost = data.liters * data.pricePerLiter;      // custo total
+            const costPerKm = totalCost / data.kilometers;            // custo por km
+            
+            return {
+                averageConsumption_kmPerLiter: averageConsumption.toFixed(2).replace('.',','),
+                costPerKm_R$: costPerKm.toFixed(2).replace('.',',')
+            };
+        }
+    </script>
+</body>
+</html>
